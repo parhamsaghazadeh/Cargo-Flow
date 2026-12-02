@@ -2,10 +2,11 @@ import { Component, signal, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, UserProfile } from './auth/auth.service';
+import { StatusToastComponent } from './shared/status-toast/status-toast.component';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, StatusToastComponent],
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
