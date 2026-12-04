@@ -25,3 +25,11 @@ logging:
   level:
     com.cargoflow.rideservice: DEBUG
     org.springframework.web: DEBUG
+
+services:
+  user-service:
+    url: http://localhost:8081
+  truck-service:
+    url: http://localhost:8082
+  order-service:
+    url: http://localhost:8083
