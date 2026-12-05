@@ -2,14 +2,11 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import Keycloak from 'keycloak-js';
+import { environment } from '../../environments/environment';
 
-const KEYCLOAK_CONFIG = {
-  url: 'http://172.23.85.28:8084',
-  realm: 'cargo',
-  clientId: 'cargo-flow-ui',
-};
+const KEYCLOAK_CONFIG = environment.keycloak;
 
-const API_BASE = 'http://localhost:8081/api/v1/auth';
+const API_BASE = `${environment.userApi}/auth`;
 
 export interface SignupPayload {
   username: string;
@@ -91,9 +88,15 @@ export class AuthService {
       return this.authState();
     }
     try {
+      // No `onLoad` on purpose: this app authenticates through its own login form
+      // (Resource Owner Password Grant against the Keycloak token endpoint).
+      // `onLoad: 'check-sso'` bounces every anonymous visitor to the hosted Keycloak
+      // login page, which Keycloak then rejects with "Invalid parameter: redirect_uri"
+      // unless every app URL is allow-listed on the client. An incoming callback
+      // (silent check-sso / login redirect) is still detected and processed.
       const authenticated = await this.keycloak.init({
-        onLoad: 'check-sso',
         silentCheckSsoRedirectUri: window.location.origin + '/assets/silent-check-sso.html',
+        silentCheckSsoFallback: false,
       });
       this.authState.set(authenticated);
       this.ready = true;
@@ -335,7 +338,7 @@ export class AuthService {
       address: profile.address ?? '',
     };
     return firstValueFrom(
-      this.http.put<CustomerResponse>(`http://localhost:8081/api/v1/customers/${id}`, body, { headers }),
+      this.http.put<CustomerResponse>(`${environment.userApi}/customers/${id}`, body, { headers }),
     );
   }
 
@@ -343,7 +346,7 @@ export class AuthService {
     await this.ensureInitialized();
     const headers = this.authHeaders();
     await firstValueFrom(
-      this.http.post<void>(`http://localhost:8081/api/v1/users/account/delete`, { password }, { headers }),
+      this.http.post<void>(`${environment.userApi}/users/account/delete`, { password }, { headers }),
     );
   }
 
