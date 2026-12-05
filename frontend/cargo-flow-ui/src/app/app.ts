@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, UserProfile } from './auth/auth.service';
 import { StatusToastComponent } from './shared/status-toast/status-toast.component';
+import { NAV_ITEMS, NavItem, resolvableNavItems } from './nav';
+import { routes } from './app.routes';
 
 @Component({
   selector: 'app-root',
@@ -17,26 +19,7 @@ export class App implements OnInit, OnDestroy {
   protected readonly profile = signal<UserProfile | null>(null);
   protected readonly isAuthed = signal(false);
 
-  protected readonly navItems: Array<{
-    label: string;
-    link: string;
-    icon: string;
-    roles?: string[];
-  }> = [
-    { label: 'داشبورد', link: '/dashboard', icon: 'dashboard' },
-    { label: 'مرسوله‌ها', link: '/shipments', icon: 'shipments', roles: ['CUSTOMER'] },
-    { label: 'ناوگان', link: '/fleet', icon: 'fleet' },
-    { label: 'تحویل‌ها', link: '/deliveries', icon: 'deliveries' },
-    { label: 'هاب‌ها', link: '/hubs', icon: 'hubs' },
-    { label: 'ثبت سفارش جدید', link: '/customer/new-order', icon: 'new-order', roles: ['CUSTOMER'] },
-    { label: 'مدیریت و پیگیری سفارش‌ها', link: '/customer/order-tracking', icon: 'tracking', roles: ['CUSTOMER'] },
-    { label: 'مدیریت آدرس‌های پرکاربرد', link: '/customer/addresses', icon: 'addresses', roles: ['CUSTOMER'] },
-    { label: 'صورت‌حساب و پرداخت‌ها', link: '/customer/billing', icon: 'billing', roles: ['CUSTOMER'] },
-    { label: 'بازارچه بارهای موجود', link: '/driver/marketplace', icon: 'marketplace', roles: ['DRIVER'] },
-    { label: 'سفر فعال و نقشه', link: '/driver/active-trip', icon: 'active-trip', roles: ['DRIVER'] },
-    { label: 'وضعیت آماده‌به‌کار', link: '/driver/ready-status', icon: 'ready-status', roles: ['DRIVER'] },
-    { label: 'کیف پول و درآمدها', link: '/driver/wallet', icon: 'wallet', roles: ['DRIVER'] },
-  ];
+  protected readonly navItems: NavItem[] = resolvableNavItems(NAV_ITEMS, routes);
 
   private subscription?: { unsubscribe: () => void };
 
@@ -75,6 +58,10 @@ export class App implements OnInit, OnDestroy {
 
   toggleProfile(): void {
     this.profileOpen.update((value) => !value);
+  }
+
+  openNewOrder(): void {
+    void this.router.navigate(['/customer/new-order']);
   }
 
   onProfileClick(): void {
