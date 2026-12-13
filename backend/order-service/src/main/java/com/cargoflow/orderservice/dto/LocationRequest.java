@@ -1,0 +1,29 @@
+package com.cargoflow.orderservice.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public class LocationRequest {
+    @NotBlank
+    @Size(max = 200)
+    private String name;
+
+    private Double latitude;
+
+    private Double longitude;
+
+    public LocationRequest() {}
+
+    public LocationRequest(String name, Double latitude, Double longitude) {
+        this.name = name;
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
+}
