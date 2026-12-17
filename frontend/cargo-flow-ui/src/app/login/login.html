@@ -141,6 +141,26 @@
             />
           </div>
           <div class="field">
+            <label for="age">سن</label>
+            <input
+              id="age"
+              type="number"
+              formControlName="age"
+              placeholder="18 - 120"
+              min="18"
+              max="120"
+              step="1"
+              dir="ltr"
+            />
+          </div>
+        </div>
+
+        @if (signupForm.get('age')?.invalid && (signupForm.get('age')?.touched || signupForm.get('age')?.dirty)) {
+          <span class="mismatch-hint">سن باید عددی بین ۱۸ تا ۱۲۰ باشد</span>
+        }
+
+        <div class="field-row">
+          <div class="field">
             <label for="signup-password">رمز عبور</label>
             <div class="input-wrap">
               <input
