@@ -1,7 +1,29 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+
+const ERROR_TEXT = {
+  unreachable: 'اتصال به سرور برقرار نشد. لطفاً از در دسترس بودن سرویس‌ها مطمئن شوید و دوباره تلاش کنید.',
+  invalidCredentials: 'نام کاربری یا رمز عبور صحیح نیست.',
+  duplicate: 'این نام کاربری یا ایمیل قبلاً ثبت شده است.',
+  notFound: 'مورد مورد نظر پیدا نشد.',
+  invalidInput: 'اطلاعات واردشده معتبر نیست.',
+  serverError: 'سرور در حال حاضر در دسترس نیست. لطفاً کمی بعد تلاش کنید.',
+  generic: 'عملیات انجام نشد. لطفاً دوباره تلاش کنید.',
+} as const;
+
+const FIELD_LABELS: Record<string, string> = {
+  username: 'نام کاربری',
+  firstName: 'نام',
+  lastName: 'نام خانوادگی',
+  email: 'ایمیل',
+  password: 'رمز عبور',
+  phone: 'تلفن',
+  age: 'سن',
+  role: 'نقش',
+};
 
 @Component({
   selector: 'app-login',
@@ -46,6 +68,7 @@ export class Login implements OnDestroy {
       username: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required, Validators.minLength(9)]],
+      age: ['', [Validators.required, Validators.min(18), Validators.max(120)]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', Validators.required],
     },
@@ -120,7 +143,7 @@ export class Login implements OnDestroy {
         email: values.email,
         phone: values.phone,
         password: values.password,
-        age: 18,
+        age: Number(values.age),
         role: this.authService.getSelectedRole() ?? undefined,
       });
       this.successMessage.set('ثبت‌نام با موفقیت انجام شد. اکنون وارد شوید.');
@@ -134,14 +157,46 @@ export class Login implements OnDestroy {
   }
 
   private extractError(error: unknown): string {
-    const e = error as { status?: number; error?: { message?: string } };
-    if (typeof e?.error?.message === 'string' && e.error.message.length > 0) {
-      return e.error.message;
+    if (error instanceof HttpErrorResponse) {
+      return this.describeHttpError(error);
     }
-    if (error instanceof Error && /failed to fetch/i.test(error.message)) {
-      return 'اتصال به سرور برقرار نشد. لطفاً دوباره تلاش کنید.';
+    if (error instanceof Error && /failed to fetch|network|keycloak/i.test(error.message)) {
+      return ERROR_TEXT.unreachable;
     }
-    return 'عملیات انجام نشد. لطفاً دوباره تلاش کنید.';
+    return ERROR_TEXT.generic;
+  }
+
+  /**
+   * The backend answers in English (ErrorResponse { status, error, message, validationErrors }),
+   * so the UI maps the status to a Persian sentence instead of showing the raw payload.
+   */
+  private describeHttpError(error: HttpErrorResponse): string {
+    if (error.status === 0) {
+      return ERROR_TEXT.unreachable;
+    }
+    if (error.status === 401 || error.status === 403) {
+      return ERROR_TEXT.invalidCredentials;
+    }
+    if (error.status === 409) {
+      return ERROR_TEXT.duplicate;
+    }
+    if (error.status === 404) {
+      return ERROR_TEXT.notFound;
+    }
+    if (error.status === 400) {
+      const validationErrors = (error.error as { validationErrors?: Record<string, string> } | null)
+        ?.validationErrors;
+      const fields = validationErrors ? Object.keys(validationErrors) : [];
+      if (fields.length > 0) {
+        const labels = fields.map((field) => FIELD_LABELS[field] ?? field).join('، ');
+        return `اطلاعات واردشده معتبر نیست: ${labels}.`;
+      }
+      return ERROR_TEXT.invalidInput;
+    }
+    if (error.status >= 500) {
+      return ERROR_TEXT.serverError;
+    }
+    return ERROR_TEXT.generic;
   }
 
   static mustMatch(controlName: string, matchingName: string) {
