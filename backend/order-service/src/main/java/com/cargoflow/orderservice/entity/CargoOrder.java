@@ -20,13 +20,15 @@ public class CargoOrder {
     @Column(nullable = false, name = "customer_id")
     private Long customerId;
 
-    @NotBlank
-    @Column(nullable = false)
-    private String origin;
+    @NotNull
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
+    @JoinColumn(name = "origin_id", referencedColumnName = "id")
+    private Location originLocation;
 
-    @NotBlank
-    @Column(nullable = false)
-    private String destination;
+    @NotNull
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
+    @JoinColumn(name = "destination_id", referencedColumnName = "id")
+    private Location destinationLocation;
 
     @NotBlank
     @Column(nullable = false)
@@ -52,24 +54,24 @@ public class CargoOrder {
 
     public CargoOrder() {}
 
-    public CargoOrder(Long customerId, String origin, String destination, String cargoType, Integer cargoWeight, Boolean refrigeratedRequired) {
+    public CargoOrder(Long customerId, Location originLocation, Location destinationLocation,
+                      String cargoType, Integer cargoWeight, Boolean refrigeratedRequired) {
         this.customerId = customerId;
-        this.origin = origin;
-        this.destination = destination;
+        this.originLocation = originLocation;
+        this.destinationLocation = destinationLocation;
         this.cargoType = cargoType;
         this.cargoWeight = cargoWeight;
         this.refrigeratedRequired = refrigeratedRequired;
     }
 
-    // Getters and Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
-    public String getOrigin() { return origin; }
-    public void setOrigin(String origin) { this.origin = origin; }
-    public String getDestination() { return destination; }
-    public void setDestination(String destination) { this.destination = destination; }
+    public Location getOriginLocation() { return originLocation; }
+    public void setOriginLocation(Location originLocation) { this.originLocation = originLocation; }
+    public Location getDestinationLocation() { return destinationLocation; }
+    public void setDestinationLocation(Location destinationLocation) { this.destinationLocation = destinationLocation; }
     public String getCargoType() { return cargoType; }
     public void setCargoType(String cargoType) { this.cargoType = cargoType; }
     public Integer getCargoWeight() { return cargoWeight; }
