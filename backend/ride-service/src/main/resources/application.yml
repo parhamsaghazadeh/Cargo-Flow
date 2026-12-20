@@ -1,5 +1,9 @@
 server:
-  port: 8084
+  # 8084 belongs to Keycloak (docker: -p 8084:8080) and every service's
+  # oauth2 issuer-uri points at 127.0.0.1:8084. ride-service must not bind it,
+  # otherwise the browser's token request hits Spring Security instead of
+  # Keycloak -> 403 with no Access-Control-Allow-Origin (looks like a CORS bug).
+  port: 8090
 
 spring:
   application:
