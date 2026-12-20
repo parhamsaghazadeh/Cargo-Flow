@@ -9,6 +9,7 @@ public interface CargoOrderService {
     CargoOrderResponse create(CargoOrderRequest request);
     CargoOrderResponse getById(Long id);
     List<CargoOrderResponse> getAll();
+    List<CargoOrderResponse> getByCustomerId(Long customerId);
     List<CargoOrderResponse> getByStatus(CargoOrderStatus status);
     CargoOrderResponse updateStatus(Long id, CargoOrderStatus status);
     void delete(Long id);
