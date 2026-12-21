@@ -1,5 +1,6 @@
 package com.cargoflow.orderservice.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -10,13 +11,13 @@ public class CargoOrderRequest {
     @Positive
     private Long customerId;
 
-    @NotBlank
-    @Size(max = 200)
-    private String origin;
+    @NotNull
+    @Valid
+    private LocationRequest origin;
 
-    @NotBlank
-    @Size(max = 200)
-    private String destination;
+    @NotNull
+    @Valid
+    private LocationRequest destination;
 
     @NotBlank
     @Size(max = 100)
@@ -31,7 +32,8 @@ public class CargoOrderRequest {
 
     public CargoOrderRequest() {}
 
-    public CargoOrderRequest(Long customerId, String origin, String destination, String cargoType, Integer cargoWeight, Boolean refrigeratedRequired) {
+    public CargoOrderRequest(Long customerId, LocationRequest origin, LocationRequest destination,
+                             String cargoType, Integer cargoWeight, Boolean refrigeratedRequired) {
         this.customerId = customerId;
         this.origin = origin;
         this.destination = destination;
@@ -42,10 +44,10 @@ public class CargoOrderRequest {
 
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
-    public String getOrigin() { return origin; }
-    public void setOrigin(String origin) { this.origin = origin; }
-    public String getDestination() { return destination; }
-    public void setDestination(String destination) { this.destination = destination; }
+    public LocationRequest getOrigin() { return origin; }
+    public void setOrigin(LocationRequest origin) { this.origin = origin; }
+    public LocationRequest getDestination() { return destination; }
+    public void setDestination(LocationRequest destination) { this.destination = destination; }
     public String getCargoType() { return cargoType; }
     public void setCargoType(String cargoType) { this.cargoType = cargoType; }
     public Integer getCargoWeight() { return cargoWeight; }
