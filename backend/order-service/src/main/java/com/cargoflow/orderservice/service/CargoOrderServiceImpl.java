@@ -5,8 +5,11 @@ import com.cargoflow.orderservice.client.UserClient;
 import com.cargoflow.orderservice.dto.CargoOrderRequest;
 import com.cargoflow.orderservice.dto.CargoOrderResponse;
 import com.cargoflow.orderservice.dto.DriverResponse;
+import com.cargoflow.orderservice.dto.LocationRequest;
+import com.cargoflow.orderservice.dto.LocationResponse;
 import com.cargoflow.orderservice.dto.TruckResponse;
 import com.cargoflow.orderservice.entity.CargoOrder;
+import com.cargoflow.orderservice.entity.Location;
 import com.cargoflow.orderservice.enums.CargoOrderStatus;
 import com.cargoflow.orderservice.exception.ResourceNotFoundException;
 import com.cargoflow.orderservice.exception.BusinessRuleViolationException;
@@ -38,8 +41,8 @@ public class CargoOrderServiceImpl implements CargoOrderService {
     public CargoOrderResponse create(CargoOrderRequest request) {
         CargoOrder cargoOrder = new CargoOrder(
                 request.getCustomerId(),
-                request.getOrigin(),
-                request.getDestination(),
+                mapToLocation(request.getOrigin()),
+                mapToLocation(request.getDestination()),
                 request.getCargoType(),
                 request.getCargoWeight(),
                 request.getRefrigeratedRequired()
@@ -58,6 +61,13 @@ public class CargoOrderServiceImpl implements CargoOrderService {
     @Override
     public List<CargoOrderResponse> getAll() {
         return cargoOrderRepository.findAll().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<CargoOrderResponse> getByCustomerId(Long customerId) {
+        return cargoOrderRepository.findByCustomerId(customerId).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -138,13 +148,36 @@ public class CargoOrderServiceImpl implements CargoOrderService {
         return new CargoOrderResponse(
                 cargoOrder.getId(),
                 cargoOrder.getCustomerId(),
-                cargoOrder.getOrigin(),
-                cargoOrder.getDestination(),
+                mapLocationToResponse(cargoOrder.getOriginLocation()),
+                mapLocationToResponse(cargoOrder.getDestinationLocation()),
                 cargoOrder.getCargoType(),
                 cargoOrder.getCargoWeight(),
                 cargoOrder.getRefrigeratedRequired(),
                 cargoOrder.getStatus(),
                 cargoOrder.getCreatedAt()
+        );
+    }
+
+    private Location mapToLocation(LocationRequest locationRequest) {
+        if (locationRequest == null) {
+            return null;
+        }
+        return new Location(
+                locationRequest.getName(),
+                locationRequest.getLatitude(),
+                locationRequest.getLongitude()
+        );
+    }
+
+    private LocationResponse mapLocationToResponse(Location location) {
+        if (location == null) {
+            return null;
+        }
+        return new LocationResponse(
+                location.getId(),
+                location.getName(),
+                location.getLatitude(),
+                location.getLongitude()
         );
     }
 }
