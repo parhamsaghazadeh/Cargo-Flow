@@ -10,4 +10,6 @@ import java.util.List;
 @Repository
 public interface CargoOrderRepository extends JpaRepository<CargoOrder, Long> {
     List<CargoOrder> findByStatus(CargoOrderStatus status);
+
+    List<CargoOrder> findByCustomerId(Long customerId);
 }
