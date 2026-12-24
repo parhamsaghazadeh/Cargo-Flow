@@ -31,3 +31,16 @@ services:
     url: http://localhost:8081
   truck-service:
     url: http://localhost:8082
+
+  # RabbitMQ order dispatch (spec 003-rabbitmq-order-dispatch).
+  # Broker container creation requires explicit user approval; the service must
+  # start and function (outbox accumulates, relay retries) without a broker.
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASS:guest}
+
+cargo:
+  outbox:
+    relay-interval-ms: 2000
