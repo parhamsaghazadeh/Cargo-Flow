@@ -33,7 +33,7 @@
         <a
           *ngIf="!item.roles || (authService.isLoggedIn() && authService.hasRole(item.roles[0]))"
           [routerLink]="item.link"
-          routerLinkActive="bg-slate-100 text-slate-900 shadow-md"
+          routerLinkActive="bg-white/12 text-white shadow-[inset_-2px_0_0_#FFFFFF]"
           [routerLinkActiveOptions]="{ exact: item.link === '/dashboard' }"
           class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-700/40 hover:text-white"
         >
@@ -139,21 +139,21 @@
             *ngIf="authService.hasRole('CUSTOMER')"
             type="button"
             (click)="openNewOrder()"
-            class="rounded-full bg-slate-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-600"
+            class="rounded-xl bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#0B1112] transition hover:brightness-90"
             aria-label="Add shipment"
           >
             + جدید
           </button>
           <button
             type="button"
-            class="rounded-full border border-slate-700/70 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+            class="rounded-xl border border-[#2E353A] bg-transparent px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-400 hover:text-white"
             aria-label="Export"
           >
             خروجی
           </button>
           <button
             type="button"
-            class="rounded-full border border-slate-700/70 bg-slate-900/60 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+            class="rounded-xl border border-[#2E353A] bg-transparent px-3 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-400 hover:text-white"
             aria-label="Filter"
           >
             فیلتر
