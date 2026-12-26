@@ -18,4 +18,18 @@
     <properties>
         <server.port>8084</server.port>
     </properties>
+
+    <dependencies>
+        <!-- Spec 004: RabbitMQ inbound/outbound for the dispatch status sync.
+             Version managed by the parent's spring-boot-dependencies BOM. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        <!-- CORS + security filter chain (spec 004 fix: OPTIONS preflight 403) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+    </dependencies>
 </project>
