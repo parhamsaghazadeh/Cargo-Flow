@@ -167,6 +167,15 @@
   background: rgba(255, 255, 255, 0.14);
 }
 
+/* Requirement 3 — filled inputs get a crisp white border; the background
+   stays exactly the same (no fill shift on fill/focus/autofill).
+   Declared after :focus so it wins while the field is filled. */
+.field.has-value input,
+.field.has-value input:focus {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -265,6 +274,72 @@
 .mismatch-hint {
   font-size: 0.75rem;
   color: #ffb3c1;
+}
+
+/* ── Password strength indicator (Requirements 2–3) ─────────────────
+   Compact DARK NEUMORPHIC pill aligned inline with the password input in
+   RTL flow. Height matched to the input; subtle inset/outset shadows on
+   #14181b / #181c1f; no harsh outer border; no text inside. Contains 3
+   slim vertical bars (flex-row, subtle gap, border-radius 999px) that
+   transition smoothly from muted red (#ef4444 @ 35%) to green #22c55e. */
+.password-field .password-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.password-field .input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.password-strength {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.7rem;
+  background: #14181b;
+  border: 0;
+  outline: none;
+  border-radius: 0.85rem;
+  /* Neumorphism: soft dark outset shadow + faint inner highlight */
+  box-shadow:
+    4px 4px 10px rgba(0, 0, 0, 0.45),
+    -2px -2px 6px rgba(255, 255, 255, 0.04),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.03),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.strength-bars {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.strength-segment {
+  width: 0.22rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.35);
+  transition: background-color 0.25s ease;
+}
+
+.strength-segment.strength-met {
+  background: #22c55e;
+}
+
+@media (max-width: 480px) {
+  .password-field .password-row {
+    flex-wrap: wrap;
+  }
+
+  .password-strength {
+    flex: 1 1 100%;
+  }
 }
 
 @media (max-width: 480px) {
