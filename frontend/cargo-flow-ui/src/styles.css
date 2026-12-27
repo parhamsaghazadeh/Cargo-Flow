@@ -653,3 +653,6 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(0, 0, 0, 0.1);
 }
 
+
+/* spec 005: cancel action + confirmation modal (global — component CSS budget) */
+.btn-cancel{display:flex;align-items:center;justify-content:center;gap:.4em;width:100%;margin-top:.5em;font:700 .82em inherit;color:#F87171;background:none;border:1px solid #2E353A;border-radius:.75em;cursor:pointer}.btn-cancel__icon{width:1em;height:1em}.btn-cancel:hover:not(:disabled){border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.08)}.btn-cancel:disabled{opacity:.5;cursor:not-allowed}.btn-cancel__spinner,.cancel-modal__spinner{width:1em;height:1em;border-radius:50%;border:2px solid rgba(248,113,113,.3);border-top-color:#F87171;animation:cs .7s linear infinite}@keyframes cs{to{transform:rotate(1turn)}}
