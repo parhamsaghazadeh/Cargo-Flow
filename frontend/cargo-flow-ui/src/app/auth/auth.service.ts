@@ -45,6 +45,8 @@ export interface UserProfile {
   phone: string;
   email: string;
   username: string;
+  /** Age captured at signup; synced from the user profile (/me) so it is never dropped. */
+  age?: number | null;
   dateOfBirth?: string | null;
   address?: string | null;
   roles: string[];
@@ -95,6 +97,12 @@ export class AuthService {
       // unless every app URL is allow-listed on the client. An incoming callback
       // (silent check-sso / login redirect) is still detected and processed.
       const authenticated = await this.keycloak.init({
+        // Disable the 3rd-party-cookie login iframe check: in local/dev the
+        // silent-check iframe never posts back a message and keycloak-js then
+        // throws "Timeout when waiting for 3rd party check iframe message".
+        // This app authenticates via its own form (ROPC), so the iframe check
+        // is unnecessary.
+        checkLoginIframe: false,
         silentCheckSsoRedirectUri: window.location.origin + '/assets/silent-check-sso.html',
         silentCheckSsoFallback: false,
       });
@@ -314,6 +322,9 @@ export class AuthService {
       phone: me.phone ?? '',
       email: me.email ?? '',
       username: me.username ?? '',
+      // Requirement: age is persisted/synced from the user profile — map it here
+      // instead of dropping it, so the signup value survives later profile loads.
+      age: me.age ?? null,
       dateOfBirth: me.dateOfBirth ?? null,
       address: me.address ?? null,
       roles: me.roles ?? [],
