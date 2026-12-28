@@ -654,5 +654,36 @@ body {
 }
 
 
-/* spec 005: cancel action + confirmation modal (global — component CSS budget) */
-.btn-cancel{display:flex;align-items:center;justify-content:center;gap:.4em;width:100%;margin-top:.5em;font:700 .82em inherit;color:#F87171;background:none;border:1px solid #2E353A;border-radius:.75em;cursor:pointer}.btn-cancel__icon{width:1em;height:1em}.btn-cancel:hover:not(:disabled){border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.08)}.btn-cancel:disabled{opacity:.5;cursor:not-allowed}.btn-cancel__spinner,.cancel-modal__spinner{width:1em;height:1em;border-radius:50%;border:2px solid rgba(248,113,113,.3);border-top-color:#F87171;animation:cs .7s linear infinite}@keyframes cs{to{transform:rotate(1turn)}}
+/* spec 005: cancel action + confirmation modal (global — component CSS budget).
+   Uniform solid-button rule: flat single-color fills, one radius, consistent
+   spacing/disabled opacity — no gradients, no mixed inner/outer color bands. */
+.btn-cancel-row{display:flex;justify-content:flex-start;margin-top:.65em}
+.btn-cancel{display:inline-flex;align-items:center;justify-content:center;gap:.45em;width:auto;padding:.55em 1.15em;min-height:2.4em;font:700 .82em/1 inherit;color:#fef2f2;background:#DC2626;border:1px solid #DC2626;border-radius:.75em;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.btn-cancel__icon{width:1em;height:1em;flex:none}
+.btn-cancel:hover:not(:disabled){background:#B91C1C;border-color:#B91C1C}
+.btn-cancel:active:not(:disabled){background:#991B1B;border-color:#991B1B}
+.btn-cancel:focus-visible{outline:2px solid rgba(248,113,113,.8);outline-offset:2px}
+.btn-cancel:disabled{opacity:.55;cursor:not-allowed}
+.btn-cancel__spinner,.cancel-modal__spinner{width:1em;height:1em;flex:none;border-radius:50%;border:2px solid rgba(254,242,242,.35);border-top-color:#fef2f2;animation:cs-spin .7s linear infinite}
+@keyframes cs-spin{to{transform:rotate(1turn)}}
+
+/* Cancel confirmation overlay — centered, RTL, dark card on dimmed/blurred backdrop */
+.cancel-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1.25rem;background:rgba(7,10,12,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.cancel-modal__panel{width:min(26rem,100%);display:flex;flex-direction:column;gap:.85rem;padding:1.35rem 1.4rem;background:#14181A;border:1px solid #2E353A;border-radius:1rem;box-shadow:0 18px 50px rgba(0,0,0,.5);color:#F8FAFC}
+.cancel-modal__title{margin:0;font:700 1.05em inherit;color:#F87171}
+.cancel-modal__text{margin:0;font:400 .88em/1.8 inherit;color:#94A3B8}
+.cancel-modal__summary{margin:0;padding:.7rem .9rem;display:flex;flex-direction:column;gap:.45rem;background:#181C1F;border:1px solid #2E353A;border-radius:.75rem}
+.cancel-modal__row{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.85em}
+.cancel-modal__row dt{margin:0;color:#94A3B8}
+.cancel-modal__row dd{margin:0;font-weight:600;color:#F8FAFC}
+.cancel-modal__error{margin:0;font:600 .82em inherit;color:#F87171}
+.cancel-modal__actions{display:flex;gap:.6rem;margin-top:.2rem}
+.cancel-modal__confirm{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.45em;padding:.62em 1em;font:700 .85em/1 inherit;color:#fef2f2;background:#DC2626;border:1px solid #DC2626;border-radius:.75em;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.cancel-modal__confirm:hover:not(:disabled){background:#B91C1C;border-color:#B91C1C}
+.cancel-modal__confirm:active:not(:disabled){background:#991B1B;border-color:#991B1B}
+.cancel-modal__confirm:focus-visible{outline:2px solid rgba(248,113,113,.8);outline-offset:2px}
+.cancel-modal__confirm:disabled{opacity:.55;cursor:not-allowed}
+.cancel-modal__dismiss{flex:1;padding:.62em 1em;font:600 .85em/1 inherit;color:#94A3B8;background:transparent;border:1px solid #2E353A;border-radius:.75em;cursor:pointer;transition:border-color .15s ease,color .15s ease}
+.cancel-modal__dismiss:hover:not(:disabled){border-color:#475569;color:#F8FAFC}
+.cancel-modal__dismiss:focus-visible{outline:2px solid rgba(148,163,184,.6);outline-offset:2px}
+.cancel-modal__dismiss:disabled{opacity:.55;cursor:not-allowed}
