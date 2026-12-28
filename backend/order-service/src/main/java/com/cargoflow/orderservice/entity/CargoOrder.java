@@ -43,10 +43,20 @@ public class CargoOrder {
     @Column(nullable = false)
     private Boolean refrigeratedRequired = false;
 
+    /** Driver who won the race-safe acceptance; null until assigned. */
+    @Column(name = "driver_id")
+    private Long driverId;
+
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private CargoOrderStatus status = CargoOrderStatus.PENDING;
+    // length(32) documents the intent; the live MySQL column is a legacy ENUM that
+    // ddl-auto=update never widens — see LegacySchemaCleanup.widenLegacyEnumColumns
+    // which converts it to VARCHAR(32) at startup (ALTER TABLE ... MODIFY is a
+    // metadata-only INSTANT change in MySQL 8).
+    @Column(nullable = false, length = 32)
+    // Lifecycle: created AVAILABLE (not marketplace-visible) → dispatch moves to
+    // PENDING_DRIVER_CONFIRMATION (marketplace-visible) → accept moves to ASSIGNED.
+    private CargoOrderStatus status = CargoOrderStatus.AVAILABLE;
 
     @NotNull
     @Column(nullable = false)
@@ -66,6 +76,8 @@ public class CargoOrder {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+    public Long getDriverId() { return driverId; }
+    public void setDriverId(Long driverId) { this.driverId = driverId; }
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
     public Location getOriginLocation() { return originLocation; }
