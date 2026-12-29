@@ -151,6 +151,11 @@ export class AuthService {
       return null;
     }
     return {
+      // driver_id = 0 defect fix: expose the claim-derived user id so callers
+      // (driver marketplace accept) can send a real driverId instead of the
+      // `?? 0` sentinel. getMe() already returns id; this mirrors it from the
+      // decoded token claims.
+      id: this.customerIdFromClaims(),
       firstName: (claims['given_name'] as string) ?? '',
       lastName: (claims['family_name'] as string) ?? '',
       phone: this.claimAttribute('phone_number') ?? '',
@@ -391,7 +396,16 @@ export class AuthService {
   private customerIdFromClaims(): number | undefined {
     const claims = this.claims();
     const id = claims?.['customer_id'] ?? claims?.['cid'];
-    return typeof id === 'number' ? id : undefined;
+    // Keycloak custom attributes arrive as strings; accept numeric strings too
+    // so callers never fall back to a bogus id (driver_id = 0 defect fix).
+    if (typeof id === 'number' && id > 0) {
+      return id;
+    }
+    if (typeof id === 'string' && /^\d+$/.test(id)) {
+      const parsed = Number(id);
+      return parsed > 0 ? parsed : undefined;
+    }
+    return undefined;
   }
 
   private ageFromDate(dateStr: string): number | null {
