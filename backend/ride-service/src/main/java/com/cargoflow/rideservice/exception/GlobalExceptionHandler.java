@@ -58,6 +58,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
+    /**
+     * Spec 004 FR-006: the loser of the race-safe accept/cancel conditional
+     * update. Exactly one driver wins; every other attempt gets 409 Conflict
+     * so the UI can re-sync the marketplace.
+     */
+    @ExceptionHandler(DispatchConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleDispatchConflict(DispatchConflictException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("reason", ex.getReason());
+        body.put("orderId", ex.getOrderId());
+        body.put("message", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex, WebRequest request) {
         ErrorResponse error = new ErrorResponse(
