@@ -12,10 +12,24 @@ export const authInterceptor: HttpInterceptorFn = (
   const auth = inject(AuthService);
   const key = req.method + ':' + req.url;
 
-  const token = auth.token;
-  const authorized = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+  // Never attach our token to Keycloak's own token endpoint (ROPC/refresh
+  // grants authenticate via client_id + grant body, not a bearer token).
+  const isTokenEndpoint = req.url.includes('/protocol/openid-connect/token');
+  if (isTokenEndpoint) {
+    return next(req);
+  }
 
-  return next(authorized).pipe(
+  const sendWithFreshToken = (): Observable<HttpEvent<unknown>> => {
+    const token = auth.token;
+    const authorized = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+    return next(authorized);
+  };
+
+  // Proactive expiry repair: if the persisted access token is within 30 s of
+  // expiry (or already expired), refresh via the real grant_type=refresh_token
+  // request BEFORE the call goes out — no 401 round-trip needed after F5.
+  return from(auth.ensureFreshToken()).pipe(
+    switchMap(() => sendWithFreshToken()),
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401 && !retried.has(key)) {
         retried.add(key);
