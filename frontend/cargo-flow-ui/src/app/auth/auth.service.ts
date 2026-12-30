@@ -20,6 +20,34 @@ export interface SignupPayload {
 }
 
 const SELECTED_ROLE_KEY = 'cargo-flow:selected-role';
+/**
+ * Session persistence for the ROPC token pair. keycloak-js never sees these
+ * tokens (login goes through our own form + password grant), so without this
+ * the access/refresh tokens live only in memory and a page refresh loses the
+ * session even though keycloak-js's auth cookie still says "authenticated".
+ */
+const TOKEN_STORAGE_KEY = 'cargo-flow:tokens';
+
+interface PersistedTokens {
+  accessToken: string;
+  refreshToken?: string;
+  /** epoch millis at which the access token expires (iat + expires_in). */
+  expiresAt: number;
+}
+
+/** Decode a JWT payload without verifying the signature (claims only). */
+function decodeJwtPayload(token: string): Record<string, unknown> {
+  const payload = token.split('.')[1] ?? '';
+  const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+  const json = decodeURIComponent(
+    atob(padded)
+      .split('')
+      .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+      .join(''),
+  );
+  return JSON.parse(json) as Record<string, unknown>;
+}
 
 export interface CustomerResponse {
   id: number;
@@ -106,9 +134,22 @@ export class AuthService {
         silentCheckSsoRedirectUri: window.location.origin + '/assets/silent-check-sso.html',
         silentCheckSsoFallback: false,
       });
-      this.authState.set(authenticated);
+      // Session-restore: the ROPC tokens are NOT held by keycloak-js (we never
+      // called keycloak.login()), so on a page reload the auth cookie can say
+      // "authenticated" while token/tokenParsed are undefined. Restore the
+      // persisted token pair here so auth.token, guards and API calls work
+      // immediately after F5. A stale/expired pair is repaired by the real
+      // refresh_token grant in refreshToken() (called lazily / on 401).
+      this.restorePersistedTokens();
+      // F5 failure-mode fix: only treat the app as logged in when there is a
+      // usable persisted session. keycloak-js's auth cookie can survive as
+      // `authenticated=true` even after the ROPC tokens are gone (it is set by
+      // init() regardless of our password-grant login), which used to make
+      // guards pass while every API call went out unauthenticated → 401 →
+      // login redirect.
+      this.authState.set(this.hasValidPersistedSession());
       this.ready = true;
-      return authenticated;
+      return this.authState();
     } catch (error) {
       console.error('Keycloak initialization failed', error);
       this.authState.set(false);
@@ -298,6 +339,14 @@ export class AuthService {
     );
     this.accessToken = response.access_token;
     this.tokenClaims = this.decodeJwt(response.access_token);
+    // Persist the full token pair for the session: the refresh_token was
+    // previously discarded, which made every page reload / token expiry an
+    // unavoidable logout.
+    this.persistTokens({
+      accessToken: response.access_token,
+      refreshToken: response.refresh_token,
+      expiresAt: Date.now() + (response.expires_in ?? 300) * 1000,
+    });
     this.authState.set(true);
     this.ready = true;
   }
@@ -367,6 +416,7 @@ export class AuthService {
   }
 
   clearAuth(): void {
+    this.clearPersistedTokens();
     this.accessToken = null;
     this.tokenClaims = null;
     this.authState.set(false);
@@ -381,15 +431,181 @@ export class AuthService {
   }
 
   async refreshToken(): Promise<boolean> {
-    try {
-      const refreshed = await this.keycloak.updateToken(30);
-      if (refreshed) {
-        this.accessToken = this.keycloak.token ?? null;
-        this.tokenClaims = this.keycloak.tokenParsed as Record<string, unknown> | null;
+    // 1) If keycloak-js itself owns a live session (hosted-login/callback
+    //    flow), use its built-in refresh. ROPC sessions must NOT take this
+    //    path: mirroring tokens into keycloak-js made updateToken() operate
+    //    on state it does not own and fail after F5 — the ROPC branch below
+    //    is the correct recovery for our own login form.
+    if (this.keycloak.authenticated && this.keycloak.token && this.keycloak.refreshToken
+        && !this.readPersistedTokens()) {
+      try {
+        const refreshed = await this.keycloak.updateToken(30);
+        if (refreshed) {
+          this.accessToken = this.keycloak.token ?? null;
+          this.tokenClaims = this.keycloak.tokenParsed as Record<string, unknown> | null;
+        }
+        return true;
+      } catch {
+        // fall through to the ROPC refresh-token grant below
       }
-      return true;
-    } catch {
+    }
+
+    // 2) ROPC session (our own login form): keycloak-js has no tokens, so run
+    //    a real grant_type=refresh_token request with the stored refresh token.
+    const stored = this.readPersistedTokens();
+    if (!stored?.refreshToken) {
+      this.clearPersistedTokens();
       return false;
+    }
+    const body = new HttpParams()
+      .set('grant_type', 'refresh_token')
+      .set('client_id', KEYCLOAK_CONFIG.clientId)
+      .set('refresh_token', stored.refreshToken);
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const tokenUrl = `${KEYCLOAK_CONFIG.url}/realms/${KEYCLOAK_CONFIG.realm}/protocol/openid-connect/token`;
+    try {
+      const response = await firstValueFrom(
+        this.http.post<TokenResponse>(tokenUrl, body.toString(), { headers }),
+      );
+      this.accessToken = response.access_token;
+      this.tokenClaims = this.decodeJwt(response.access_token);
+      this.persistTokens({
+        accessToken: response.access_token,
+        // Keycloak may return the same or a rotated refresh token; keep the
+        // old one if the response omits it.
+        refreshToken: response.refresh_token ?? stored.refreshToken,
+        expiresAt: Date.now() + (response.expires_in ?? 300) * 1000,
+      });
+      // Sync into keycloak-js so logout()/updateToken() stay coherent.
+      this.syncKeycloakTokens(response.access_token, response.refresh_token ?? stored.refreshToken);
+      this.authState.set(true);
+      return true;
+    } catch (error) {
+      // Refresh token missing/expired/rejected: the session is genuinely over.
+      console.warn('ROPC refresh_token grant failed; clearing session', error);
+      this.clearPersistedTokens();
+      this.accessToken = null;
+      this.tokenClaims = null;
+      this.authState.set(false);
+      return false;
+    }
+  }
+
+  // --- persisted-token helpers (sessionStorage) --------------------------------
+
+  private persistTokens(tokens: PersistedTokens): void {
+    try {
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(tokens));
+    } catch (error) {
+      console.warn('Failed to persist tokens to sessionStorage', error);
+    }
+  }
+
+  private readPersistedTokens(): PersistedTokens | null {
+    try {
+      const raw = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw) as PersistedTokens;
+      return parsed?.accessToken ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private clearPersistedTokens(): void {
+    try {
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  /** True when a usable (even if expired) persisted session exists — guards stay green; expiry is repaired by refreshToken(). */
+  private hasValidPersistedSession(): boolean {
+    const stored = this.readPersistedTokens();
+    return !!stored?.accessToken;
+  }
+
+  /** Restore in-memory auth state from sessionStorage after a page reload. */
+  private restorePersistedTokens(): void {
+    const stored = this.readPersistedTokens();
+    if (!stored) {
+      return;
+    }
+    this.accessToken = stored.accessToken;
+    try {
+      this.tokenClaims = this.decodeJwt(stored.accessToken);
+    } catch {
+      this.tokenClaims = null;
+    }
+    // Do NOT mirror the token into keycloak-js here. keycloak-js was never
+    // initialized with these tokens (ROPC login), and populating its
+    // token/refreshToken fields makes updateToken()/isTokenExpired() operate
+    // on state it does not own — the source of the post-F5 redirect loop.
+    // The interceptor's 401 path and the proactive ensureFreshToken() below
+    // use the real grant_type=refresh_token request instead.
+  }
+
+  /**
+   * Proactive expiry repair: when the persisted access token is within 30 s of
+   * expiry (or already expired), run the real refresh_token grant BEFORE any
+   * API call goes out. Returns true when a usable access token is present.
+   * Only clears the session when the refresh token is missing/rejected.
+   */
+  async ensureFreshToken(): Promise<boolean> {
+    const stored = this.readPersistedTokens();
+    if (!stored?.accessToken) {
+      return false;
+    }
+    const expiryMs = this.accessExpiryMs(stored);
+    if (expiryMs != null && expiryMs - Date.now() > 30_000) {
+      return true; // still fresh
+    }
+    return this.refreshToken();
+  }
+
+  /** Access-token expiry in ms epoch, from expiresAt or the JWT exp claim. */
+  private accessExpiryMs(tokens: PersistedTokens): number | null {
+    if (Number.isFinite(tokens.expiresAt) && tokens.expiresAt > 0) {
+      return tokens.expiresAt;
+    }
+    try {
+      const claims = decodeJwtPayload(tokens.accessToken);
+      const exp = claims['exp'];
+      if (typeof exp === 'number' && exp > 0) {
+        return exp * 1000;
+      }
+    } catch {
+      // undecodable token — treat as expired so refresh runs
+    }
+    return null;
+  }
+
+  /**
+   * Mirror the ROPC tokens into keycloak-js instance state (no redirect, no
+   * server calls) so keycloak.token/tokenParsed/refreshToken are populated for
+   * updateToken(), logout() and any keycloak-js-internal reads.
+   */
+  private syncKeycloakTokens(accessToken?: string, refreshToken?: string): void {
+    const kc = this.keycloak as unknown as {
+      token?: string;
+      refreshToken?: string;
+      tokenParsed?: Record<string, unknown> | null;
+      timeSkew?: number;
+      subject?: string;
+    };
+    if (accessToken) {
+      kc.token = accessToken;
+      try {
+        kc.tokenParsed = this.decodeJwt(accessToken);
+      } catch {
+        kc.tokenParsed = null;
+      }
+    }
+    if (refreshToken) {
+      kc.refreshToken = refreshToken;
     }
   }
 
@@ -423,6 +639,9 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
+    // Remove the persisted ROPC token pair FIRST so a failed keycloak.logout()
+    // redirect can never leave a live session in sessionStorage.
+    this.clearPersistedTokens();
     await this.ensureInitialized();
     await this.keycloak.logout();
   }
